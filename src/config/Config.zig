@@ -2376,6 +2376,13 @@ keybind: Keybinds = .{},
 /// Available since: 1.4.0.
 @"drag-handle": DragHandle = .auto,
 
+/// Whether to show the indicator for active key tables. When this is `false`,
+/// key tables still work exactly the same but no indicator is drawn while one
+/// is active. Pending key sequences are always shown.
+///
+/// This only has an effect on macOS.
+@"key-table-indicator": bool = true,
+
 /// This controls when resize overlays are shown. Resize overlays are a
 /// transient popup that shows the size of the terminal while the surfaces are
 /// being resized. The possible options are:
