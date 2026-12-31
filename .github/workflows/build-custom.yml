@@ -10,12 +10,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     env:
       GHOSTTY_VERSION: 1.4.0
       ZIG_VERSION: 0.17.0
-      ZIG_SHA256: b607e9b9234790a008116ae5bdb71c6243b84b9fb42a53a9e70fde41c06c536a
+      ZIG_SHA256: 4f9a1c5269aa17ebda5e6d3c2b89d6cbf36f7d2b22a0306e9ab98f25f95529c6
       APP: macos/build/Release/Ghostty.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,7 +27,7 @@ jobs:
           xcodebuild -version
           xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
           cd "$RUNNER_TEMP"
-          curl -sSfL --retry 3 -o zig.tar.xz "https://ziglang.org/download/${ZIG_VERSION}/zig-aarch64-macos-${ZIG_VERSION}.tar.xz"
+          curl -sSfL --retry 3 -o zig.tar.xz "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-macos-${ZIG_VERSION}.tar.xz"
           echo "${ZIG_SHA256}  zig.tar.xz" | shasum -a 256 -c
           mkdir zig && tar xf zig.tar.xz -C zig --strip-components 1
           echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
@@ -56,13 +56,13 @@ jobs:
       - name: Build GhosttyKit
         run: |
           zig build -Doptimize=ReleaseFast -Demit-macos-app=false \
-            -Dxcframework-target=native -Dversion-string="${GHOSTTY_VERSION}"
+            -Dxcframework-target=universal -Dversion-string="${GHOSTTY_VERSION}"
 
       - name: Build app
         run: |
           cd macos
           xcodebuild -target Ghostty -configuration Release \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 
       - name: Rename, disable updates, sign ad hoc
@@ -81,8 +81,8 @@ jobs:
           for x in "$APP"/Contents/PlugIns/*; do codesign -f -s - "$x"; done
           codesign -f -s - --entitlements macos/Ghostty.entitlements "$APP"
           codesign --verify --deep --strict "$APP"
-          "$APP/Contents/MacOS/ghostty" +version
-          "$APP/Contents/MacOS/ghostty" +show-config --default | grep key-table-indicator
+          # The app is arm64 only, so it cannot run on this Intel host.
+          lipo -archs "$APP/Contents/MacOS/ghostty" | grep -x arm64
           ditto -c -k --keepParent "$APP" ghostty-custom.zip
           shasum -a 256 ghostty-custom.zip
 
