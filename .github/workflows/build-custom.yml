@@ -39,11 +39,16 @@ jobs:
         run: |
           set -euo pipefail
           want=aro-0.0.0-JSD1QtuBNwCASyBtNF3pqTl_W3oAJQGEVyFAtrBSE_Pa
-          got=$(zig fetch https://github.com/Vexu/arocc/archive/d0c8c4d9c55daa7ef6e40cf0f630a5b5e900989b.tar.gz)
+          # Unpack it first: given the URL, zig 0.17.0 caches the archive with
+          # its top-level directory and then rejects its own cache entry.
+          mkdir "$RUNNER_TEMP/arocc"
+          curl -sSfL --retry 3 https://github.com/Vexu/arocc/archive/d0c8c4d9c55daa7ef6e40cf0f630a5b5e900989b.tar.gz |
+            tar xz -C "$RUNNER_TEMP/arocc" --strip-components 1
+          got=$(zig fetch "$RUNNER_TEMP/arocc")
           echo "arocc: $got"
           [ "$got" = "$want" ]
           for i in 1 2 3 4 5; do
-            zig build --fetch=needed && exit 0
+            zig build --fetch=all && exit 0
             echo "fetch attempt $i failed"; sleep 20
           done
           exit 1
