@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       GHOSTTY_VERSION: 1.4.0
@@ -23,7 +23,7 @@ jobs:
       - name: Toolchain
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sudo xcode-select -s /Applications/Xcode_26.3.app
           xcodebuild -version
           xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
           cd "$RUNNER_TEMP"
